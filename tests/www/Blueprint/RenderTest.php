@@ -371,6 +371,11 @@ class RenderTest extends TestCase
 
         $this->doTestHtmlBody($response, <<<'HTML'
 <body>
+<div class="screenshot-toolbar">
+<button id="screenshot-download" type="button">Download PNG</button>
+<button id="screenshot-copy" type="button">Copy image</button>
+<span class="screenshot-toolbar__status" hidden id="screenshot-status"></span>
+</div>
 <div class="playground"></div>
 <textarea class="hidden" id="pastebin_data"></textarea>
 <script src="https&#x3A;&#x2F;&#x2F;blueprintue.test/bue-render/render.js"></script>
@@ -381,6 +386,8 @@ document.getElementsByClassName('playground')[0],
 {height:"643px"}
 ).start();
 </script>
+<script src="https&#x3A;&#x2F;&#x2F;blueprintue.test/html2canvas.min.js"></script>
+<script src="https&#x3A;&#x2F;&#x2F;blueprintue.test/screenshot.js"></script>
 </body>
 HTML);
     }

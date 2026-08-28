@@ -40,7 +40,7 @@ class BlueprintPOSTGalleryTest extends TestCase
         static::$db->exec("INSERT INTO blueprints (id, id_author, slug, file_id, title, current_version, created_at, published_at, exposure) VALUES (10, 2, 'slug_anon', 'a', 'anon bp', 1, utc_timestamp(), utc_timestamp(), 'public')");
         static::$db->exec("INSERT INTO blueprints_version (id_blueprint, version, reason, created_at, published_at) VALUES (10, 1, 'First commit', utc_timestamp(), utc_timestamp())");
 
-        $medias = \dirname(__DIR__, 2) . \DIRECTORY_SEPARATOR . 'medias';
+        $medias = \dirname(__DIR__, 3) . \DIRECTORY_SEPARATOR . 'medias';
         if (!\is_dir($medias) && !\mkdir($medias) && !\is_dir($medias)) {
             self::fail('could not create medias folder');
         }
@@ -51,7 +51,7 @@ class BlueprintPOSTGalleryTest extends TestCase
         ];
         $this->getResponseFromApplication('GET', '/', [], $session);
 
-        $fixture = \dirname(__DIR__, 2) . \DIRECTORY_SEPARATOR . 'uploaded_files' . \DIRECTORY_SEPARATOR . '1x1.png';
+        $fixture = \dirname(__DIR__, 3) . \DIRECTORY_SEPARATOR . 'uploaded_files' . \DIRECTORY_SEPARATOR . '1x1.png';
         $tmpFile = \tmpfile();
         $tmpPath = \stream_get_meta_data($tmpFile)['uri'];
         \copy($fixture, $tmpPath);
