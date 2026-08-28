@@ -62,7 +62,7 @@ HTML;
     {
         $ds = \DIRECTORY_SEPARATOR;
         static::setDatabase();
-        static::$db->dropTables('blueprints', 'blueprints_version', 'comments', 'sessions', 'tags', 'users', 'users_api', 'users_infos');
+        static::$db->dropTables('blueprint_images', 'blueprints', 'blueprints_version', 'comments', 'sessions', 'tags', 'users', 'users_api', 'users_infos');
         static::$db->useSqlFile(__DIR__ . $ds . 'sql' . $ds . 'start.sql');
     }
 

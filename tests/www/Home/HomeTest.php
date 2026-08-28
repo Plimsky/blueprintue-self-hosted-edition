@@ -88,6 +88,36 @@ class HomeTest extends TestCase
             'hasAnonymousUser' => true
         ];
 
+        yield 'create blueprint with notes OK' => [
+            'userID' => static::$anonymousID,
+            'params' => [
+                'form-add_blueprint-hidden-csrf'          => 'csrf_is_replaced',
+                'form-add_blueprint-input-title'          => 'notes title',
+                'form-add_blueprint-select-exposure'      => 'public',
+                'form-add_blueprint-select-expiration'    => 'never',
+                'form-add_blueprint-select-ue_version'    => '4.14',
+                'form-add_blueprint-textarea-blueprint'   => 'Begin Object notes',
+                'form-add_blueprint-textarea-description' => 'house notes <script>alert(1)</script>'
+            ],
+            'useCsrfFromSession' => true,
+            'hasRedirection'     => true,
+            'isFormSuccess'      => true,
+            'flashMessages'      => [
+                'success' => [
+                    'has'     => false,
+                    'message' => '<div class="block__info block__info--success" data-flash-success-for="form-add_blueprint">'
+                ],
+                'error' => [
+                    'has'     => false,
+                    'message' => '<div class="block__info block__info--error" data-flash-error-for="form-add_blueprint" role="alert">'
+                ]
+            ],
+            'fieldsHasError'   => ['exposure', 'expiration', 'ue_version'],
+            'fieldsHasValue'   => ['title', 'exposure', 'expiration', 'ue_version', 'blueprint', 'description'],
+            'fieldsLabelError' => [],
+            'hasAnonymousUser' => true
+        ];
+
         yield 'xss form - KO' => [
             'userID' => static::$anonymousID,
             'params' => [
@@ -999,7 +1029,11 @@ class HomeTest extends TestCase
                 static::assertSame($params['form-add_blueprint-select-ue_version'], $blueprint['ue_version']);
                 static::assertSame('1', (string) $blueprint['current_version']);
                 static::assertNull($blueprint['thumbnail']);
-                static::assertNull($blueprint['description']);
+                if (isset($params['form-add_blueprint-textarea-description']) && \mb_trim($params['form-add_blueprint-textarea-description']) !== '') {
+                    static::assertSame(\mb_trim($params['form-add_blueprint-textarea-description']), $blueprint['description']);
+                } else {
+                    static::assertNull($blueprint['description']);
+                }
                 static::assertNotNull($blueprint['created_at']);
                 static::assertNotNull($blueprint['published_at']);
                 static::assertSame($blueprint['created_at'], $blueprint['published_at']);
@@ -1093,7 +1127,7 @@ class HomeTest extends TestCase
         }
 
         // test fields HTML
-        $fields = ['title', 'exposure', 'expiration', 'ue_version', 'blueprint'];
+        $fields = ['title', 'exposure', 'expiration', 'ue_version', 'blueprint', 'description'];
         foreach ($fields as $field) {
             $hasError = \in_array($field, $fieldsHasError, true);
             $hasValue = \in_array($field, $fieldsHasValue, true);
@@ -1122,6 +1156,11 @@ class HomeTest extends TestCase
             if ($field === 'blueprint') {
                 $value = $hasValue ? \mb_trim($params['form-add_blueprint-textarea-blueprint']) : '';
                 $this->doTestHtmlForm($response, '/', $this->getHTMLFieldBlueprint($value, $hasError, $labelError));
+            }
+
+            if ($field === 'description') {
+                $value = $hasValue ? \mb_trim($params['form-add_blueprint-textarea-description'] ?? '') : '';
+                $this->doTestHtmlForm($response, '/', $this->getHTMLFieldDescription($value));
             }
         }
     }
@@ -1268,6 +1307,18 @@ HTML;
 <div class="form__container form__container--blueprint form__container--textarea">
 <textarea aria-invalid="false" aria-labelledby="form-add_blueprint-label-blueprint" aria-required="true" class="form__input form__input--textarea form__input--invisible form__input--blueprint" data-form-error-required="Blueprint is required" data-form-has-container data-form-rules="required" id="form-add_blueprint-textarea-blueprint" name="form-add_blueprint-textarea-blueprint">{$v}</textarea>
 <span class="form__feedback"></span>
+</div>
+HTML;
+    }
+
+    /** @throws SecurityException */
+    protected function getHTMLFieldDescription(string $value): string
+    {
+        $v = Security::escHTML($value);
+
+        return <<<HTML
+<div class="form__container form__container--textarea">
+<textarea aria-invalid="false" aria-labelledby="form-add_blueprint-label-description" class="form__input form__input--textarea" id="form-add_blueprint-textarea-description" name="form-add_blueprint-textarea-description">{$v}</textarea>
 </div>
 HTML;
     }

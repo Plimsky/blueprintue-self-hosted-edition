@@ -4,6 +4,7 @@
 
 declare(strict_types=1);
 
+use app\helpers\Helper;
 use Rancoud\Application\Application;
 use Rancoud\Security\Security;
 use Rancoud\Session\Session;
@@ -52,7 +53,9 @@ use Rancoud\Session\Session;
                 </button>
             </div>
             <div class="nav__user-container">
-                <?php if (!Session::has('userID')) { ?>
+                <?php if (Helper::isSoloMode() && Session::has('userID')) { ?>
+                <a class="nav__user-button nav__user-button--left" href="/profile/<?php echo Security::escAttr(Session::get('slug')); ?>/">Profile</a>
+                <?php } elseif (!Session::has('userID')) { ?>
                 <a class="nav__user-button nav__user-button--left" href="#popin-login">Log in</a>
                 <a class="nav__user-button nav__user-button--right" href="#popin-register">Register</a>
                 <?php } else { ?>

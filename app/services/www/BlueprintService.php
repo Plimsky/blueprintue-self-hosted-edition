@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace app\services\www;
 
 use app\helpers\Helper;
+use app\models\BlueprintImageModel;
 use app\models\BlueprintModel;
 use app\models\BlueprintVersionModel;
 use Rancoud\Application\Application;
 
 class BlueprintService
 {
+    public const int MAX_GALLERY_IMAGES = 8;
+
+    public const int MAX_GALLERY_FILE_BYTES = 8 * 1024 * 1024;
+
     /** @throws \Rancoud\Application\ApplicationException */
     public static function getBlueprintContent(string $fileID, int $version): ?string
     {
@@ -120,6 +125,10 @@ class BlueprintService
         $blueprintParams['current_version'] = 1;
         $blueprintParams['published_at'] = $blueprintParams['created_at'] = $now;
         $blueprintParams['type'] = static::findBlueprintType($params['blueprint']);
+
+        if (($params['description'] ?? '') !== '') {
+            $blueprintParams['description'] = $params['description'];
+        }
 
         $forceRollback = false;
         $blueprintID = 0;
@@ -311,6 +320,15 @@ class BlueprintService
 
     /**
      * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Model\ModelException
+     */
+    public static function getFromID(int $blueprintID): ?array
+    {
+        return (new BlueprintModel(Application::getDatabase()))->one($blueprintID);
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
      * @throws \Rancoud\Database\DatabaseException
      * @throws \Rancoud\Model\ModelException
      */
@@ -451,6 +469,8 @@ class BlueprintService
                 \unlink($filepath);
             }
         }
+
+        static::deleteImagesForBlueprint($blueprintID);
 
         $blueprintVersionModel->deleteWithBlueprintID($blueprintID);
         $blueprintModel->delete($blueprintID);
@@ -834,5 +854,152 @@ class BlueprintService
         }
 
         return $tagsIDs;
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Model\ModelException
+     */
+    public static function updateDescription(int $blueprintID, ?string $description): void
+    {
+        (new BlueprintModel(Application::getDatabase()))->update(
+            [
+                'description' => $description,
+                'updated_at'  => Helper::getNowUTCFormatted(),
+            ],
+            $blueprintID
+        );
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Database\DatabaseException
+     * @throws \Rancoud\Model\ModelException
+     */
+    public static function getImages(int $blueprintID): array
+    {
+        return (new BlueprintImageModel(Application::getDatabase()))->getAllWithBlueprintID($blueprintID) ?? [];
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Database\DatabaseException
+     */
+    public static function countImages(int $blueprintID): int
+    {
+        return (new BlueprintImageModel(Application::getDatabase()))->countWithBlueprintID($blueprintID);
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Model\ModelException
+     */
+    public static function addImage(int $blueprintID, string $filename, ?string $caption = null): int
+    {
+        return (new BlueprintImageModel(Application::getDatabase()))->create(
+            [
+                'id_blueprint' => $blueprintID,
+                'filename'     => $filename,
+                'caption'      => $caption,
+                'sort_order'   => static::countImages($blueprintID),
+                'created_at'   => Helper::getNowUTCFormatted(),
+            ]
+        );
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Database\DatabaseException
+     * @throws \Rancoud\Model\ModelException
+     */
+    public static function deleteImage(int $blueprintID, int $imageID): bool
+    {
+        $imageModel = new BlueprintImageModel(Application::getDatabase());
+        $image = $imageModel->one($imageID);
+        if ($image === null || (int) $image['id_blueprint'] !== $blueprintID) {
+            return false;
+        }
+
+        static::unlinkGalleryFile($image['filename']);
+        $imageModel->delete($imageID);
+
+        return true;
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Database\DatabaseException
+     * @throws \Rancoud\Model\ModelException
+     */
+    public static function deleteImagesForBlueprint(int $blueprintID): void
+    {
+        $imageModel = new BlueprintImageModel(Application::getDatabase());
+        $images = $imageModel->getAllWithBlueprintID($blueprintID) ?? [];
+        foreach ($images as $image) {
+            static::unlinkGalleryFile($image['filename']);
+        }
+        $imageModel->deleteWithBlueprintID($blueprintID);
+    }
+
+    /**
+     * @throws \Exception
+     *
+     * @return array [filename|null, error|null]
+     */
+    public static function persistGalleryFile(string $tmpPath, string $folder): array
+    {
+        if (!\is_file($tmpPath)) {
+            return [null, 'invalid file'];
+        }
+
+        $finfo = new \finfo(\FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($tmpPath);
+        $map = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+        ];
+        if (!isset($map[$mime])) {
+            return [null, 'invalid file'];
+        }
+
+        $imageSize = \getimagesize($tmpPath);
+        if ($imageSize === false) {
+            return [null, 'invalid file'];
+        }
+
+        $folder = \rtrim($folder, \DIRECTORY_SEPARATOR) . \DIRECTORY_SEPARATOR;
+        do {
+            $filename = \mb_strtolower(Helper::getRandomString(60) . '.' . $map[$mime]);
+        } while (\file_exists($folder . $filename));
+
+        if (!\copy($tmpPath, $folder . $filename)) {
+            return [null, 'could not save image'];
+        }
+
+        return [$filename, null];
+    }
+
+    protected static function unlinkGalleryFile(?string $filename): void
+    {
+        if ($filename === null || $filename === '') {
+            return;
+        }
+
+        if (\preg_match('/^[a-zA-Z0-9]{60}\.(png|jpg|jpeg|webp)$/D', $filename) !== 1) {
+            return;
+        }
+
+        try {
+            $filepath = Application::getFolder('MEDIAS_BLUEPRINTS') . \DIRECTORY_SEPARATOR . $filename;
+        } catch (\Rancoud\Application\ApplicationException) {
+            return;
+        }
+
+        if (\file_exists($filepath) && \is_file($filepath)) {
+            \unlink($filepath);
+        }
     }
 }

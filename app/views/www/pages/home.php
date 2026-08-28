@@ -107,6 +107,12 @@ use Rancoud\Session\Session;
                         <label class="form__label form__label--error" for="form-add_blueprint-textarea-blueprint" id="form-add_blueprint-label-blueprint-error"><?php echo Security::escHTML($formAddBlueprint->getInputError('blueprint')); ?></label>
                         <?php } ?>
                     </div>
+                    <div class="form__element">
+                        <label class="form__label" for="form-add_blueprint-textarea-description" id="form-add_blueprint-label-description">Notes</label>
+                        <div class="form__container form__container--textarea">
+                            <textarea aria-invalid="false" aria-labelledby="form-add_blueprint-label-description" class="form__input form__input--textarea" id="form-add_blueprint-textarea-description" name="form-add_blueprint-textarea-description"><?php echo Security::escHTML($formAddBlueprint->getInputValue('description')); ?></textarea>
+                        </div>
+                    </div>
                     <input name="form-add_blueprint-hidden-csrf" type="hidden" value="<?php echo Security::escAttr($data['form-add_blueprint-hidden-csrf']); ?>"/>
                     <input class="form__button form__button--primary" id="form-add_blueprint-submit" name="form-add_blueprint-submit" type="submit" value="Create your blueprint"/>
                 </form>

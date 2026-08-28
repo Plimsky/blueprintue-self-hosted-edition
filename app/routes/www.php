@@ -14,6 +14,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -34,6 +35,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -49,6 +51,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
             ]
         ],
@@ -63,6 +66,7 @@ $config = [
             'middlewares' => [
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
             ]
         ],
         [
@@ -74,6 +78,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -91,6 +96,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -106,6 +112,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
             ]
         ],
@@ -120,6 +127,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -140,6 +148,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -158,6 +167,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -177,6 +187,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -195,6 +206,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -213,6 +225,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -230,6 +243,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -246,6 +260,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
                 app\middlewares\LogoutMiddleware::class,
                 app\middlewares\LoginMiddleware::class,
                 app\middlewares\ForgotPasswordMiddleware::class,
@@ -259,7 +274,7 @@ $config = [
             'url'         => '/upload/{entity}/{entityID:\d+}/{subEntity}/',
             'constraints' => [
                 'entity'    => 'user|blueprint',
-                'subEntity' => 'avatar|thumbnail',
+                'subEntity' => 'avatar|thumbnail|gallery',
             ],
             'callback'    => app\controllers\www\UploadController::class,
             'name'        => 'upload-image',
@@ -267,6 +282,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
             ]
         ],
         // endregion
@@ -279,6 +295,7 @@ $config = [
             'middlewares' => [
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
             ]
         ],
         // endregion
@@ -292,6 +309,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
             ]
         ],
         // endregion
@@ -305,6 +323,7 @@ $config = [
                 app\middlewares\RateLimitMiddleware::class,
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
             ]
         ],
         // endregion
@@ -339,6 +358,7 @@ $config = [
             'middlewares' => [
                 app\middlewares\DatabaseMiddleware::class,
                 app\middlewares\SessionMiddleware::class,
+                app\middlewares\SoloModeMiddleware::class,
             ]
         ],
         [

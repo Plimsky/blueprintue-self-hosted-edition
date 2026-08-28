@@ -7,6 +7,7 @@ namespace app\helpers;
 use Psr\Http\Message\ServerRequestInterface;
 use Rancoud\Application\Application;
 use Rancoud\Database\Database;
+use Rancoud\Session\Session;
 
 class Helper
 {
@@ -371,5 +372,71 @@ class Helper
         }
 
         return 'void';
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Environment\EnvironmentException
+     */
+    public static function isEnvEnabled(string $key): bool
+    {
+        $value = Application::getConfig()->get($key, false);
+        if (\is_bool($value)) {
+            return $value;
+        }
+
+        if (\is_int($value) || \is_float($value)) {
+            return (int) $value === 1;
+        }
+
+        if (!\is_string($value)) {
+            return false;
+        }
+
+        return \in_array(\mb_strtolower(\mb_trim($value)), ['1', 'true', 'yes', 'on'], true);
+    }
+
+    /**
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Environment\EnvironmentException
+     */
+    public static function isSoloMode(): bool
+    {
+        return static::isEnvEnabled('SOLO_MODE');
+    }
+
+    /**
+     * Logged-in author (not the anonymous user row), session owner of an anonymous paste,
+     * or the house account in SOLO_MODE for leftover anonymous-authored blueprints.
+     *
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Environment\EnvironmentException
+     */
+    public static function canMutateBlueprint(array $blueprint): bool
+    {
+        $userID = Session::get('userID');
+        $anonymousID = (int) Application::getConfig()->get('ANONYMOUS_ID');
+        $blueprintID = (int) $blueprint['id'];
+        $authorID = (int) $blueprint['id_author'];
+
+        if ($userID !== null && (int) $userID !== $anonymousID && (int) $userID === $authorID) {
+            return true;
+        }
+
+        $anonymousBlueprints = Session::get('anonymous_blueprints') ?? [];
+        foreach ($anonymousBlueprints as $anonymousBlueprintID) {
+            if ((int) $anonymousBlueprintID === $blueprintID) {
+                return true;
+            }
+        }
+
+        if (static::isSoloMode()) {
+            $soloUserID = (int) Application::getConfig()->get('SOLO_USER_ID', 0);
+            if ($soloUserID > 0 && $userID !== null && (int) $userID === $soloUserID && $authorID === $anonymousID) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -58,6 +58,12 @@ Because GDPR you will need to:
 * fill page privacy policy [(in /app/views/www/pages/privacy_policy.php)](https://github.com/blueprintue/blueprintue-self-hosted-edition/blob/main/app/views/www/pages/privacy_policy.php#L25)
 * fill page terms of service [(in /app/views/www/pages/terms_of_service.php)](https://github.com/blueprintue/blueprintue-self-hosted-edition/blob/main/app/views/www/pages/terms_of_service.php#L25)
 
+## Self-hosted extras (this fork)
+* **Notes** on create and on the blueprint page (anonymous session owners can edit their own pastes)
+* **Image gallery** (JPEG/PNG/WebP, up to 8 images, 8 MB each) stored in `www/medias/blueprints/`
+* **Download PNG / Copy image** on the graph. Copy requires a secure context (HTTPS); on HTTP it downloads instead
+* Apply `migrations/001_blueprint_images.sql` on an existing database before using the gallery
+
 ## Configuration explanations
 ### .env file
 #### Database
@@ -75,8 +81,8 @@ Because GDPR you will need to:
 |---------------------------|-----------|--------|----------------|-----------------------|---------------------------------------------------------------------------------|
 | SESSION_DRIVER            | NO        | string | default        | default \| database   | session driver used                                                             |
 | SESSION_ENCRYPT_KEY       | NO        | string |                |                       | if empty there is no encryption                                                 |
-| SESSION_GC_MAXLIFETIME    | NO        | int    | 3600 * 24      |                       | session's lifetime before deletion by garbage collector                         |
-| SESSION_LIFETIME          | NO        | int    | 0              |                       | cookie's lifetime for session                                                   |
+| SESSION_GC_MAXLIFETIME    | NO        | int    | 3600 * 24 * 30 |                       | session's lifetime before deletion by garbage collector                         |
+| SESSION_LIFETIME          | NO        | int    | 3600 * 24 * 30 |                       | cookie's lifetime for session (30 days so anonymous pastes stay editable)       |
 | SESSION_PATH              | NO        | string | /              |                       | cookie's path for session                                                       |
 | SESSION_HTTPS             | NO        | bool   | true           |                       | session cookie will be only accessible on https                                 |
 | SESSION_SAMESITE          | NO        | string | Strict         | None \| Lax \| Strict | security policies on how cookies are shared, Lax is mandatory for Twitter OAuth |
@@ -103,6 +109,16 @@ Because GDPR you will need to:
 | Parameter    | Mandatory | Type | Default value | Description                                 |
 |--------------|-----------|------|---------------|---------------------------------------------|
 | ANONYMOUS_ID | NO        | int  |               | user_id for all anonymous blueprints pasted |
+
+#### Solo / house account
+Use this on a private NAS so everyone shares one member account. Do **not** set `SOLO_USER_ID` to the anonymous user.
+
+| Parameter    | Mandatory | Type | Default value | Description                                                                                          |
+|--------------|-----------|------|---------------|------------------------------------------------------------------------------------------------------|
+| SOLO_MODE    | NO        | bool | false         | when true, visitors are signed in as `SOLO_USER_ID` and login/register links are hidden              |
+| SOLO_USER_ID | NO        | int  |               | existing member or admin user id (not the passwordless anonymous row). Required when `SOLO_MODE=true` |
+
+Anonymous pastes made before solo mode can still have their notes and images edited by the house account.
 
 #### Mail
 PHPMailer is used as library for sending mails.  

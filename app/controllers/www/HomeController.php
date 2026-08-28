@@ -15,6 +15,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Rancoud\Application\Application;
+use Rancoud\Security\Security;
 use Rancoud\Session\Session;
 
 class HomeController implements MiddlewareInterface
@@ -81,7 +82,7 @@ class HomeController implements MiddlewareInterface
     {
         $params = [];
         $htmlNames = \array_values($this->inputs);
-        $rawParams = $request->getParsedBody();
+        $rawParams = $request->getParsedBody() ?? [];
         foreach ($rawParams as $key => $rawParam) {
             if (\in_array($key, $htmlNames, true)) {
                 $params[$key] = \mb_trim($rawParam);
@@ -129,6 +130,17 @@ class HomeController implements MiddlewareInterface
             $errors['blueprint'] = 'Blueprint is required';
         } elseif (!BlueprintService::isValidBlueprint($params[$this->inputs['blueprint']])) {
             $errors['blueprint'] = 'Blueprint is invalid';
+        }
+
+        // optional notes — not in $this->inputs so hasSentForm stays unchanged
+        $values['description'] = '';
+        if (isset($rawParams['form-add_blueprint-textarea-description']) && \is_string($rawParams['form-add_blueprint-textarea-description'])) {
+            $values['description'] = \mb_trim($rawParams['form-add_blueprint-textarea-description']);
+            try {
+                Security::escHTML($values['description']);
+            } catch (\Exception) {
+                $values['description'] = '';
+            }
         }
 
         if (\count($errors) > 0) {

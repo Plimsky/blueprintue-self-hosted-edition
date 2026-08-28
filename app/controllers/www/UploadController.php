@@ -38,6 +38,10 @@ class UploadController implements MiddlewareInterface
             return $this->uploadBlueprintThumbnail($request);
         }
 
+        if ($entity === 'blueprint' && $subEntity === 'gallery') {
+            return $this->uploadBlueprintGallery($request);
+        }
+
         return (new Factory())->createResponse(404)->withBody(Stream::create());
     }
 
@@ -140,6 +144,77 @@ class UploadController implements MiddlewareInterface
             return $this->sendError('could not update blueprint thumbnail');
             // @codeCoverageIgnoreEnd
         }
+
+        return $this->sendSuccess('/medias/blueprints/' . $filename);
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Rancoud\Database\DatabaseException
+     * @throws \Rancoud\Model\ModelException
+     * @throws ApplicationException
+     */
+    protected function uploadBlueprintGallery(ServerRequestInterface $request): ResponseInterface
+    {
+        $nameInFiles = 'gallery';
+        $entityID = (int) $request->getAttribute('entityID');
+        $blueprint = BlueprintService::getFromID($entityID);
+        if ($blueprint === null || !Helper::canMutateBlueprint($blueprint)) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('user not author');
+        }
+
+        $rawParams = $request->getParsedBody() ?? [];
+        $csrf = Session::get('csrf');
+        if (empty($csrf) || !isset($rawParams['csrf']) || $rawParams['csrf'] !== $csrf) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('invalid parameters');
+        }
+
+        if (BlueprintService::countImages($entityID) >= BlueprintService::MAX_GALLERY_IMAGES) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('gallery is full');
+        }
+
+        try {
+            $folder = Application::getFolder('MEDIAS_BLUEPRINTS');
+        } catch (ApplicationException) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('folder for thumbnails not found');
+        }
+
+        $files = $request->getUploadedFiles();
+        if (!isset($files[$nameInFiles])) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('missing file');
+        }
+
+        /** @var UploadedFile $file */
+        $file = $files[$nameInFiles];
+        if ($file->getError() !== 0 || $file->getSize() < 1) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('invalid file');
+        }
+
+        if ($file->getSize() > BlueprintService::MAX_GALLERY_FILE_BYTES) {
+            $this->cleanFiles($nameInFiles);
+
+            return $this->sendError('invalid file');
+        }
+
+        [$filename, $error] = BlueprintService::persistGalleryFile($file->getFilename(), $folder);
+        $this->cleanFiles($nameInFiles);
+        if ($error !== null) {
+            return $this->sendError($error);
+        }
+
+        BlueprintService::addImage($entityID, $filename);
 
         return $this->sendSuccess('/medias/blueprints/' . $filename);
     }

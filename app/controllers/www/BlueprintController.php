@@ -49,6 +49,17 @@ class BlueprintController implements MiddlewareInterface
         'delete_comment' => [
             'CSRF' => 'form-delete_comment-hidden-csrf',
             'id'   => 'form-delete_comment-hidden-id',
+        ],
+        'edit_notes' => [
+            'CSRF'        => 'form-edit_notes-hidden-csrf',
+            'description' => 'form-edit_notes-textarea-description',
+        ],
+        'add_gallery' => [
+            'CSRF' => 'form-add_gallery-hidden-csrf',
+        ],
+        'delete_gallery' => [
+            'CSRF' => 'form-delete_gallery-hidden-csrf',
+            'id'   => 'form-delete_gallery-hidden-id',
         ]
     ];
 
@@ -93,6 +104,22 @@ class BlueprintController implements MiddlewareInterface
         // treat forms
         if ($this->hasSentForm($request, 'POST', $this->inputs['delete_blueprint'], 'error-form-delete_blueprint')) {
             return $this->doProcessDeleteBlueprint($blueprint, $blueprint['page_url']);
+        }
+
+        if ($this->hasSentForm($request, 'POST', $this->inputs['edit_notes'], 'error-form-edit_notes')) {
+            $cleanedParams = $this->treatFormEditNotes($request);
+
+            return $this->doProcessEditNotes($blueprint, $cleanedParams);
+        }
+
+        if ($this->hasSentForm($request, 'POST', $this->inputs['add_gallery'], 'error-form-add_gallery')) {
+            return $this->doProcessAddGallery($request, $blueprint);
+        }
+
+        if ($this->hasSentForm($request, 'POST', $this->inputs['delete_gallery'], 'error-form-delete_gallery')) {
+            $cleanedParams = $this->treatFormDeleteGallery($request);
+
+            return $this->doProcessDeleteGallery($blueprint, $cleanedParams);
         }
 
         if ($this->userID !== null) {
@@ -202,9 +229,11 @@ class BlueprintController implements MiddlewareInterface
             'comments_hidden'   => ($blueprint['comments_hidden'] === 1),
             'comments_closed'   => ($blueprint['comments_closed'] === 1),
             'comments_count'    => $blueprint['comments_count'],
+            'images'            => BlueprintService::getImages($blueprint['id']),
         ];
         $this->data += ['markdown' => (new \Parsedown())->setSafeMode(true)];
         $this->data += ['can_edit' => $isAuthor];
+        $this->data += ['can_mutate' => Helper::canMutateBlueprint($blueprint)];
         $this->data += ['can_comment' => ($this->userID !== null)];
         $this->data += ['can_claim' => $canClaim];
         $this->data += ['can_delete' => $canDelete];
@@ -228,6 +257,9 @@ class BlueprintController implements MiddlewareInterface
         $this->data += [$this->inputs['add_comment']['CSRF'] => $csrf];
         $this->data += [$this->inputs['edit_comment']['CSRF'] => $csrf];
         $this->data += [$this->inputs['delete_comment']['CSRF'] => $csrf];
+        $this->data += [$this->inputs['edit_notes']['CSRF'] => $csrf];
+        $this->data += [$this->inputs['add_gallery']['CSRF'] => $csrf];
+        $this->data += [$this->inputs['delete_gallery']['CSRF'] => $csrf];
 
         $formDeleteBlueprint = new FormHelper();
         $formDeleteBlueprint->setErrorMessage(Session::getFlash('error-form-delete_blueprint'));
@@ -264,6 +296,24 @@ class BlueprintController implements MiddlewareInterface
         $formDeleteComment->setErrorMessage(Session::getFlash('error-form-delete_comment'));
         $formDeleteComment->setSuccessMessage(Session::getFlash('success-form-delete_comment'));
         $this->data += ['form-delete_comment' => $formDeleteComment];
+
+        $formEditNotes = new FormHelper();
+        $formEditNotes->setInputValueIfEmpty('description', $blueprint['description'] ?? '');
+        $formEditNotes->setInputsValues(Session::getFlash('form-edit_notes-values'));
+        $formEditNotes->setInputsErrors(Session::getFlash('form-edit_notes-errors'));
+        $formEditNotes->setErrorMessage(Session::getFlash('error-form-edit_notes'));
+        $formEditNotes->setSuccessMessage(Session::getFlash('success-form-edit_notes'));
+        $this->data += ['form-edit_notes' => $formEditNotes];
+
+        $formAddGallery = new FormHelper();
+        $formAddGallery->setErrorMessage(Session::getFlash('error-form-add_gallery'));
+        $formAddGallery->setSuccessMessage(Session::getFlash('success-form-add_gallery'));
+        $this->data += ['form-add_gallery' => $formAddGallery];
+
+        $formDeleteGallery = new FormHelper();
+        $formDeleteGallery->setErrorMessage(Session::getFlash('error-form-delete_gallery'));
+        $formDeleteGallery->setSuccessMessage(Session::getFlash('success-form-delete_gallery'));
+        $this->data += ['form-delete_gallery' => $formDeleteGallery];
 
         return $this->sendPage();
     }
@@ -851,6 +901,180 @@ class BlueprintController implements MiddlewareInterface
         }
 
         return $this->redirect($blueprint['page_url'] . '#comments');
+    }
+
+    // endregion
+
+    // region form edit_notes
+
+    /** @throws \Exception */
+    protected function treatFormEditNotes(ServerRequestInterface $request): ?array
+    {
+        $rawParams = $request->getParsedBody();
+        $values = [
+            'description' => \mb_trim((string) ($rawParams[$this->inputs['edit_notes']['description']] ?? '')),
+        ];
+
+        return $values;
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Environment\EnvironmentException
+     * @throws \Rancoud\Model\ModelException
+     */
+    protected function doProcessEditNotes(array $blueprint, ?array $params): ResponseInterface
+    {
+        if (!Helper::canMutateBlueprint($blueprint)) {
+            Session::setFlash('error-form-edit_notes', 'Error, you cannot edit notes on this blueprint');
+            Session::keepFlash(['error-form-edit_notes']);
+
+            return $this->redirect($blueprint['page_url'] . '#notes');
+        }
+
+        $description = ($params['description'] ?? '') === '' ? null : $params['description'];
+        BlueprintService::updateDescription((int) $blueprint['id'], $description);
+
+        Session::setFlash('success-form-edit_notes', 'Notes saved');
+        Session::keepFlash(['success-form-edit_notes']);
+
+        return $this->redirect($blueprint['page_url'] . '#notes');
+    }
+
+    // endregion
+
+    // region form gallery
+
+    /** @throws \Exception */
+    protected function treatFormDeleteGallery(ServerRequestInterface $request): ?array
+    {
+        $rawParams = $request->getParsedBody();
+        $id = (int) ($rawParams[$this->inputs['delete_gallery']['id']] ?? 0);
+        if ($id < 1) {
+            return null;
+        }
+
+        return ['id' => $id];
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Database\DatabaseException
+     * @throws \Rancoud\Environment\EnvironmentException
+     * @throws \Rancoud\Model\ModelException
+     */
+    protected function doProcessAddGallery(ServerRequestInterface $request, array $blueprint): ResponseInterface
+    {
+        $nameInFiles = 'form-add_gallery-file';
+
+        if (!Helper::canMutateBlueprint($blueprint)) {
+            $this->cleanUploadedFile($nameInFiles);
+            Session::setFlash('error-form-add_gallery', 'Error, you cannot add images to this blueprint');
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        if (BlueprintService::countImages((int) $blueprint['id']) >= BlueprintService::MAX_GALLERY_IMAGES) {
+            $this->cleanUploadedFile($nameInFiles);
+            Session::setFlash('error-form-add_gallery', 'Error, maximum of ' . BlueprintService::MAX_GALLERY_IMAGES . ' images reached');
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        try {
+            $folder = Application::getFolder('MEDIAS_BLUEPRINTS');
+        } catch (\Rancoud\Application\ApplicationException) {
+            $this->cleanUploadedFile($nameInFiles);
+            Session::setFlash('error-form-add_gallery', 'Error, folder for images not found');
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        $files = $request->getUploadedFiles();
+        if (!isset($files[$nameInFiles])) {
+            $this->cleanUploadedFile($nameInFiles);
+            Session::setFlash('error-form-add_gallery', 'Error, missing file');
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        /** @var \Rancoud\Http\Message\UploadedFile $file */
+        $file = $files[$nameInFiles];
+        if ($file->getError() !== 0 || $file->getSize() < 1) {
+            $this->cleanUploadedFile($nameInFiles);
+            Session::setFlash('error-form-add_gallery', 'Error, invalid file');
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        if ($file->getSize() > BlueprintService::MAX_GALLERY_FILE_BYTES) {
+            $this->cleanUploadedFile($nameInFiles);
+            Session::setFlash('error-form-add_gallery', 'Error, file is too large (8 MB max)');
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        [$filename, $error] = BlueprintService::persistGalleryFile($file->getFilename(), $folder);
+        $this->cleanUploadedFile($nameInFiles);
+        if ($error !== null) {
+            Session::setFlash('error-form-add_gallery', 'Error, ' . $error);
+            Session::keepFlash(['error-form-add_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        BlueprintService::addImage((int) $blueprint['id'], $filename);
+        Session::setFlash('success-form-add_gallery', 'Image added');
+        Session::keepFlash(['success-form-add_gallery']);
+
+        return $this->redirect($blueprint['page_url'] . '#gallery');
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Rancoud\Application\ApplicationException
+     * @throws \Rancoud\Database\DatabaseException
+     * @throws \Rancoud\Environment\EnvironmentException
+     * @throws \Rancoud\Model\ModelException
+     */
+    protected function doProcessDeleteGallery(array $blueprint, ?array $params): ResponseInterface
+    {
+        if (!Helper::canMutateBlueprint($blueprint) || $params === null) {
+            Session::setFlash('error-form-delete_gallery', 'Error, you cannot delete images on this blueprint');
+            Session::keepFlash(['error-form-delete_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        if (BlueprintService::deleteImage((int) $blueprint['id'], $params['id']) === false) {
+            Session::setFlash('error-form-delete_gallery', 'Error, could not delete that image');
+            Session::keepFlash(['error-form-delete_gallery']);
+
+            return $this->redirect($blueprint['page_url'] . '#gallery');
+        }
+
+        Session::setFlash('success-form-delete_gallery', 'Image deleted');
+        Session::keepFlash(['success-form-delete_gallery']);
+
+        return $this->redirect($blueprint['page_url'] . '#gallery');
+    }
+
+    protected function cleanUploadedFile(string $idxName): void
+    {
+        if (isset($_FILES[$idxName]) && \is_string($_FILES[$idxName]['tmp_name'])) {
+            $filepath = $_FILES[$idxName]['tmp_name'];
+            if (\file_exists($filepath) && \is_file($filepath)) {
+                \unlink($filepath);
+            }
+        }
     }
 
     // endregion

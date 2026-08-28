@@ -20,6 +20,11 @@ use Rancoud\Security\Security;
     </header>
     <main class="main">
         <div class="block__container block__container--first block__container--black block__container--no-padding">
+            <div class="screenshot-toolbar">
+                <button class="form__button form__button--small" id="screenshot-download" type="button">Download PNG</button>
+                <button class="form__button form__button--small" id="screenshot-copy" type="button">Copy image</button>
+                <span class="screenshot-toolbar__status" hidden id="screenshot-status"></span>
+            </div>
             <div class="block__element--iframe" id="blueprint-render-playground"></div>
             <div class="expander-bar-handler" id="handler"></div>
         </div>
@@ -125,6 +130,84 @@ use Rancoud\Security\Security;
                 <?php if (!empty($data['blueprint']['description'])) { ?>
                 <div class="blueprint__description block__markdown">
                     <?php echo $data['markdown']->text($data['blueprint']['description']); ?>
+                </div>
+                <?php } ?>
+                <?php if ($data['can_mutate'] === true) { ?>
+                    <?php
+                    /** @var FormHelper $formEditNotes */
+                    $formEditNotes = $data['form-edit_notes'];
+                    ?>
+                <div class="blueprint__notes" id="notes">
+                    <?php if ($formEditNotes->hasErrorMessage()) { ?>
+                    <div class="block__info block__info--error" data-flash-error-for="form-edit_notes" role="alert"><?php echo Security::escHTML($formEditNotes->getErrorMessage()); ?></div>
+                    <?php } ?>
+                    <?php if ($formEditNotes->hasSuccessMessage()) { ?>
+                    <div class="block__info block__info--success" data-flash-success-for="form-edit_notes"><?php echo Security::escHTML($formEditNotes->getSuccessMessage()); ?></div>
+                    <?php } ?>
+                    <form action="<?php echo Security::escAttr($data['page_url'] . '#notes'); ?>" method="post">
+                        <div class="form__element">
+                            <label class="form__label" for="form-edit_notes-textarea-description">Notes</label>
+                            <div class="form__container form__container--textarea">
+                                <textarea class="form__input form__input--textarea" id="form-edit_notes-textarea-description" name="form-edit_notes-textarea-description"><?php echo Security::escHTML($formEditNotes->getInputValue('description')); ?></textarea>
+                            </div>
+                        </div>
+                        <input name="form-edit_notes-hidden-csrf" type="hidden" value="<?php echo Security::escAttr($data['form-edit_notes-hidden-csrf']); ?>"/>
+                        <input class="form__button form__button--primary" type="submit" value="Save notes"/>
+                    </form>
+                </div>
+                <?php } ?>
+
+                <?php if (!empty($data['blueprint']['images']) || $data['can_mutate'] === true) { ?>
+                <div class="blueprint__gallery" id="gallery">
+                    <h2 class="blueprint__gallery-title">Images</h2>
+                    <?php if ($data['can_mutate'] === true) { ?>
+                        <?php
+                        /** @var FormHelper $formAddGallery */
+                        $formAddGallery = $data['form-add_gallery'];
+                        /** @var FormHelper $formDeleteGallery */
+                        $formDeleteGallery = $data['form-delete_gallery'];
+                        ?>
+                        <?php if ($formAddGallery->hasErrorMessage()) { ?>
+                    <div class="block__info block__info--error" data-flash-error-for="form-add_gallery" role="alert"><?php echo Security::escHTML($formAddGallery->getErrorMessage()); ?></div>
+                        <?php } ?>
+                        <?php if ($formAddGallery->hasSuccessMessage()) { ?>
+                    <div class="block__info block__info--success" data-flash-success-for="form-add_gallery"><?php echo Security::escHTML($formAddGallery->getSuccessMessage()); ?></div>
+                        <?php } ?>
+                        <?php if ($formDeleteGallery->hasErrorMessage()) { ?>
+                    <div class="block__info block__info--error" data-flash-error-for="form-delete_gallery" role="alert"><?php echo Security::escHTML($formDeleteGallery->getErrorMessage()); ?></div>
+                        <?php } ?>
+                        <?php if ($formDeleteGallery->hasSuccessMessage()) { ?>
+                    <div class="block__info block__info--success" data-flash-success-for="form-delete_gallery"><?php echo Security::escHTML($formDeleteGallery->getSuccessMessage()); ?></div>
+                        <?php } ?>
+                    <?php } ?>
+                    <?php if (!empty($data['blueprint']['images'])) { ?>
+                    <ul class="blueprint__gallery-items">
+                        <?php foreach ($data['blueprint']['images'] as $image) { ?>
+                        <li class="blueprint__gallery-item">
+                            <a href="<?php echo Security::escAttr(Helper::getThumbnailUrl($image['filename'])); ?>" rel="noopener" target="_blank">
+                                <img alt="<?php echo Security::escAttr($image['caption'] ?? 'blueprint image'); ?>" class="blueprint__gallery-img" src="<?php echo Security::escAttr(Helper::getThumbnailUrl($image['filename'])); ?>"/>
+                            </a>
+                            <?php if ($data['can_mutate'] === true) { ?>
+                            <form action="<?php echo Security::escAttr($data['page_url'] . '#gallery'); ?>" class="form__inline" data-form-confirm data-form-confirm-no="No" data-form-confirm-question="Are you sure you want to delete this image?" data-form-confirm-yes="Yes" method="post">
+                                <input name="form-delete_gallery-hidden-id" type="hidden" value="<?php echo Security::escAttr((string) $image['id']); ?>"/>
+                                <input name="form-delete_gallery-hidden-csrf" type="hidden" value="<?php echo Security::escAttr($data['form-delete_gallery-hidden-csrf']); ?>"/>
+                                <button class="form__button form__button--warning form__button--small" type="submit">Delete</button>
+                            </form>
+                            <?php } ?>
+                        </li>
+                        <?php } ?>
+                    </ul>
+                    <?php } ?>
+                    <?php if ($data['can_mutate'] === true && \count($data['blueprint']['images']) < 8) { ?>
+                    <form action="<?php echo Security::escAttr($data['page_url'] . '#gallery'); ?>" enctype="multipart/form-data" method="post">
+                        <div class="form__element">
+                            <label class="form__label" for="form-add_gallery-file">Add image <span class="form__label--info">(JPEG, PNG or WebP, 8 MB max)</span></label>
+                            <input accept="image/jpeg,image/png,image/webp" id="form-add_gallery-file" name="form-add_gallery-file" type="file"/>
+                        </div>
+                        <input name="form-add_gallery-hidden-csrf" type="hidden" value="<?php echo Security::escAttr($data['form-add_gallery-hidden-csrf']); ?>"/>
+                        <input class="form__button" type="submit" value="Upload image"/>
+                    </form>
+                    <?php } ?>
                 </div>
                 <?php } ?>
                 <?php if ($data['blueprint']['video'] !== null) { ?>
@@ -363,7 +446,7 @@ use Rancoud\Security\Security;
 
     <?php include Application::getFolder('VIEWS') . 'www/parts/footer.php'; ?>
 
-    <?php if ($data['can_claim'] === true || $data['can_delete'] === true || $data['can_edit'] === true || $data['has_own_comments'] === true) { ?>
+    <?php if ($data['can_claim'] === true || $data['can_delete'] === true || $data['can_edit'] === true || $data['has_own_comments'] === true || $data['can_mutate'] === true) { ?>
     <div aria-labelledby="popin-confirm-h2" class="popin" id="popin-confirm" role="dialog">
         <div class="popin__mask">
             <div class="popin__container">
@@ -385,6 +468,8 @@ use Rancoud\Security\Security;
     <link href="/bue-render/render.css" rel="stylesheet">
     <script src="/site.js"></script>
     <script src="/bue-render/render.js"></script>
+    <script src="/html2canvas.min.js"></script>
+    <script src="/screenshot.js"></script>
     <script>
         new window.blueprintUE.render.Main(
             document.getElementById('code_to_copy').value,

@@ -31,9 +31,19 @@ use Rancoud\Security\Security;
     <meta content="#ffffff" name="theme-color">
 
     <link href="<?php echo Security::escAttr($data['host']); ?>/bue-render/render.css" rel="stylesheet">
-    <style>.hidden{display: none;}</style>
+    <style>
+        .hidden{display: none;}
+        .screenshot-toolbar{align-items:center;background:#111318;display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px;}
+        .screenshot-toolbar button{background:#0d71ff;border:0;border-radius:3px;color:#fff;cursor:pointer;font:inherit;padding:6px 12px;}
+        .screenshot-toolbar__status{color:#cfd3dc;font-size:13px;}
+    </style>
 </head>
 <body>
+    <div class="screenshot-toolbar">
+        <button id="screenshot-download" type="button">Download PNG</button>
+        <button id="screenshot-copy" type="button">Copy image</button>
+        <span class="screenshot-toolbar__status" hidden id="screenshot-status"></span>
+    </div>
     <div class="playground"></div>
     <textarea class="hidden" id="pastebin_data"><?php echo Security::escHTML($data['content']); ?></textarea>
     <script src="<?php echo Security::escAttr($data['host']); ?>/bue-render/render.js"></script>
@@ -44,5 +54,7 @@ use Rancoud\Security\Security;
             {height:"643px"}
         ).start();
     </script>
+    <script src="<?php echo Security::escAttr($data['host']); ?>/html2canvas.min.js"></script>
+    <script src="<?php echo Security::escAttr($data['host']); ?>/screenshot.js"></script>
 </body>
 </html>
